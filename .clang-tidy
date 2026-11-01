@@ -1,0 +1,15 @@
+---
+Checks: >
+  bugprone-*,
+  performance-*,
+
+WarningsAsErrors: '*'
+UseColor: true
+SystemHeaders: false
+
+HeaderFilterRegex: '.*[/\\]xsetwacomgui[/\\]xsetwacomgui[/\\](source|include)[/\\].*'
+
+ExtraArgs:
+  - '-Wno-unknown-warning-option'
+  - '-Wno-ignored-optimization-argument'
+  - '-Wno-unused-command-line-argument'
