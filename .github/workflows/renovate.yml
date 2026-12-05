@@ -17,5 +17,5 @@ jobs:
         with:
           configurationFile: renovate.json
         env:
-          RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
-          GITHUB_COM_TOKEN: ${{ secrets.GITHUB_COM_TOKEN }}
+          RENOVATE_TOKEN: ${{ secrets.RENOVATE_GH_TOKEN }}
+          GITHUB_COM_TOKEN: ${{ secrets.RENOVATE_REPO_TOKEN }}
