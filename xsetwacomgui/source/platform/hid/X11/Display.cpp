@@ -29,13 +29,13 @@ Result<std::vector<Display>> get_available_displays()
     for (; iterator != std::sregex_iterator{}; iterator = std::next(iterator))
     {
         Display display {
-            .id = std::atoi(iterator->str(1).data()),
+            .id = static_cast<int>(std::strtol(iterator->str(1).data(), nullptr, 10)),
             .primary = !iterator->str(2).empty(),
             .area = {
-                .offsetX = float(std::atof(iterator->str(6).data())),
-                .offsetY = float(std::atof(iterator->str(7).data())),
-                .width = float(std::atof(iterator->str(4).data())),
-                .height = float(std::atof(iterator->str(5).data())),
+                .offsetX = float(std::strtod(iterator->str(6).data(), nullptr)),
+                .offsetY = float(std::strtod(iterator->str(7).data(), nullptr)),
+                .width = float(std::strtod(iterator->str(4).data(), nullptr)),
+                .height = float(std::strtod(iterator->str(5).data(), nullptr)),
             },
         };
 

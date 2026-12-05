@@ -9,7 +9,7 @@
 
 class Localisation
 {
-    enum class Message
+    enum class Message : uint8_t
     {
         About,
         Author,
@@ -100,11 +100,11 @@ public:
         : data_{}
     {}
 
-    Localisation(Localisation&& that)
+    Localisation(Localisation&& that) noexcept
         : data_{std::move(that.data_)}
     {}
 
-    Localisation& operator=(Localisation&& that)
+    Localisation& operator=(Localisation&& that) noexcept
     {
         this->data_ = std::move(that.data_);
         return *this;
@@ -124,9 +124,9 @@ public:
 
     auto const& translations() const { return data_; }
 
-    static liberror::Result<char const*> get(std::string_view language, auto message)
+    static liberror::Result<char const*> get(std::string const& language, auto message)
     {
-        return the().translations().at(language.data()).at(message).data();
+        return the().translations().at(language).at(message).data();
     }
 
 private:

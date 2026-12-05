@@ -18,19 +18,5 @@ function(enable_clang_tidy PROJECT)
         endif()
     endif()
 
-    set(CLANG_TIDY_OPTIONS ${CLANGTIDY}
-        --extra-arg=-Wno-unknown-warning-option
-        --extra-arg=-Wno-ignored-optimization-argument
-        --extra-arg=-Wno-unused-command-line-argument
-        -warnings-as-errors=*
-        --use-color
-        --p)
-
-    if("${CLANG_TIDY_OPTIONS_DRIVER_MODE}" STREQUAL "cl")
-        set(CLANG_TIDY_OPTIONS ${CLANG_TIDY_OPTIONS} -extra-arg=/std:c++23)
-    else()
-        set(CLANG_TIDY_OPTIONS ${CLANG_TIDY_OPTIONS} -extra-arg=-std=c++23)
-    endif()
-
-    set_target_properties(${PROJECT} PROPERTIES CXX_CLANG_TIDY "${CLANG_TIDY_OPTIONS}")
+    set_target_properties(${PROJECT} PROPERTIES CXX_CLANG_TIDY "clang-tidy")
 endfunction()

@@ -18,18 +18,57 @@
 
 using namespace liberror;
 
+Result<TabletProfile> make_tablet_profile(std::string_view name, Device const& stylus, Device const& pad, Display const& display)
+{
+    TabletProfile profile {};
+
+    profile.name = name;
+
+    profile.stylus.name = stylus.name;
+    profile.stylus.handedness = Device::Handedness::RIGHT;
+    profile.stylus.area = TRY(get_stylus_default_area(stylus));
+    profile.stylus.pressure = { 0, 0, 1, 1 };
+    profile.stylus.forceFullArea = false;
+    profile.stylus.mappings = TRY(get_device_default_button_mappings(stylus));
+
+    profile.pad.name = pad.name;
+    profile.pad.mappings = TRY(get_device_default_button_mappings(pad));
+
+    profile.display.name = display.name;
+    profile.display.area = { 0, 0, display.area.width, display.area.height };
+    profile.display.forceFullArea = false;
+
+    return profile;
+}
+
+Result<void> load_tablet_profile(TabletProfile const& profile, Device const& stylus, Device const& pad, Display const& display)
+{
+    TRY(set_stylus_area(stylus, profile.stylus.area));
+    TRY(set_stylus_handedness(stylus, profile.stylus.handedness));
+    TRY(set_stylus_pressure_curve(stylus, profile.stylus.pressure));
+    TRY(set_device_button_mappings(stylus, profile.stylus.mappings));
+    auto displayArea = profile.display.area;
+    displayArea.offsetX += display.area.offsetX;
+    displayArea.offsetY += display.area.offsetY;
+    TRY(set_stylus_output_from_display_area(stylus, displayArea));
+
+    TRY(set_device_button_mappings(pad, profile.pad.mappings));
+
+    return {};
+}
+
 Result<TabletSettings, SettingsError> load_tablet_settings()
 {
     TabletSettings settings {};
 
-    if (!std::filesystem::exists(TABLET_SETTINGS_FILE))
+    if (!std::filesystem::exists(get_tablet_settings_file()))
     {
         return make_error<SettingsError>(SettingsError::FILE_NOT_FOUND);
     }
 
     try
     {
-        std::ifstream stream(TABLET_SETTINGS_FILE);
+        std::ifstream stream(get_tablet_settings_file());
         std::stringstream content;
         content << stream.rdbuf();
 
@@ -53,7 +92,14 @@ Result<TabletSettings, SettingsError> load_tablet_settings()
             profile.display.area.width = profileJson.begin().value()["display"]["area"]["width"].get<float>();
             profile.display.area.height = profileJson.begin().value()["display"]["area"]["height"].get<float>();
             profile.stylus.name = profileJson.begin().value()["tablet"]["stylus"]["name"].get<std::string>();
-            profile.stylus.handedness = *magic_enum::enum_cast<Device::Handedness>(profileJson.begin().value()["tablet"]["stylus"]["handedness"].get<std::string>());
+
+            auto const handedness = magic_enum::enum_cast<Device::Handedness>(profileJson.begin().value()["tablet"]["stylus"]["handedness"].get<std::string>());
+            if (!handedness.has_value())
+            {
+                return make_error<SettingsError>(SettingsError::READ_FAILURE);
+            }
+
+            profile.stylus.handedness = *handedness;
             profile.stylus.forceFullArea = profileJson.begin().value()["tablet"]["stylus"]["forceFullArea"].get<bool>();
             profile.stylus.area.offsetX = profileJson.begin().value()["tablet"]["stylus"]["area"]["offsetX"].get<float>();
             profile.stylus.area.offsetY = profileJson.begin().value()["tablet"]["stylus"]["area"]["offsetY"].get<float>();
@@ -66,9 +112,15 @@ Result<TabletSettings, SettingsError> load_tablet_settings()
 
             for (auto const& entry : profileJson.begin().value()["tablet"]["stylus"]["mappings"])
             {
+                auto const value = magic_enum::enum_cast<Action>(entry.items().begin().value().get<std::string>());
+                if (!value.has_value())
+                {
+                    return make_error<SettingsError>(SettingsError::READ_FAILURE);
+                }
+
                 profile.stylus.mappings.insert({
-                    std::atoi(entry.items().begin().key().data()),
-                    *magic_enum::enum_cast<Action>(entry.items().begin().value().get<std::string>())
+                    std::strtol(entry.items().begin().key().data(), nullptr, 10),
+                    *value
                 });
             }
 
@@ -76,9 +128,15 @@ Result<TabletSettings, SettingsError> load_tablet_settings()
 
             for (auto const& entry : profileJson.begin().value()["tablet"]["pad"]["mappings"])
             {
+                auto const value = magic_enum::enum_cast<Action>(entry.items().begin().value().get<std::string>());
+                if (!value.has_value())
+                {
+                    return make_error<SettingsError>(SettingsError::READ_FAILURE);
+                }
+
                 profile.pad.mappings.insert({
-                    std::atoi(entry.items().begin().key().data()),
-                    *magic_enum::enum_cast<Action>(entry.items().begin().value().get<std::string>())
+                    std::strtol(entry.items().begin().key().data(), nullptr, 10),
+                    *value
                 });
             }
 
@@ -184,7 +242,7 @@ Result<void, SettingsError> save_tablet_settings(TabletSettings const& settings)
 
     try
     {
-        std::ofstream stream(TABLET_SETTINGS_FILE);
+        std::ofstream stream(get_tablet_settings_file());
         stream << std::setw(4) << json;
     }
     catch (std::exception const& error)
@@ -200,7 +258,7 @@ Result<void, SettingsError> migrate_tablet_settings(TabletSettings const& settin
     static auto newSettingsSchema = get_application_config_path() / "tablet_settings.json";
     static auto oldSettingsSchema = get_application_config_path() / "tablet_settings.old.json";
 
-    std::filesystem::rename(TABLET_SETTINGS_FILE, oldSettingsSchema);
+    std::filesystem::rename(get_tablet_settings_file(), oldSettingsSchema);
 
     save_tablet_settings(settings);
 

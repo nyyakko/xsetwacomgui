@@ -42,10 +42,13 @@ Result<std::vector<Device>> get_available_devices()
     std::sregex_iterator iterator(output.begin(), output.end(), pattern);
     for (; iterator != std::sregex_iterator{}; iterator = std::next(iterator))
     {
+        auto const kind = magic_enum::enum_cast<Device::Kind>(fnTrim(iterator->str(3)));
+        assert(kind.has_value() && "DEVICE HAD NO KIND");
+
         devices.push_back({
             .name = fnTrim(iterator->str(1)),
-            .id = std::atoi(fnTrim(iterator->str(2)).data()),
-            .kind = *magic_enum::enum_cast<Device::Kind>(fnTrim(iterator->str(3)))
+            .id = static_cast<int>(std::strtol(fnTrim(iterator->str(2)).data(), nullptr, 10)),
+            .kind = *kind
         });
     }
 
@@ -114,7 +117,7 @@ Result<void> set_stylus_cursor_proximity(Device stylus, int proximity)
     return {};
 }
 
-Result<Area> get_stylus_default_area(Device stylus)
+Result<Area> get_stylus_default_area(Device const& stylus)
 {
     auto previousArea = TRY(get_stylus_area(stylus));
     TRY(reset_stylus_area(stylus));
@@ -203,7 +206,10 @@ Result<std::map<int, Action>> get_device_button_mappings(Device device)
     {
         auto output = execute(fmt::format("--get {} Button {}", device.id, button));
         if (!(output.has_value() && output->starts_with("button"))) continue;
-        mappings.insert({ button, Action(std::atoi(output->substr(output->find_first_of('+')+1).data())) });
+        mappings.insert({
+            button,
+            static_cast<Action>(std::strtol(output->substr(output->find_first_of('+')+1).data(), nullptr, 10))
+        });
     }
 
     return mappings;
@@ -229,7 +235,7 @@ Result<void> reset_device_button_mappings(Device device)
     return {};
 }
 
-Result<std::map<int, Action>> get_device_default_button_mappings(Device device)
+Result<std::map<int, Action>> get_device_default_button_mappings(Device const& device)
 {
     auto previousMappings = TRY(get_device_button_mappings(device));
     TRY(reset_device_button_mappings(device));

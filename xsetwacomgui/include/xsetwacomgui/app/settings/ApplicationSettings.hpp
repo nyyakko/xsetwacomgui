@@ -1,12 +1,10 @@
 #pragma once
 
-#include "app/core/FreeType.hpp"
+#include "app/ui/FreeType.hpp"
 #include "platform/Environment.hpp"
 #include "SettingsError.hpp"
 
 #include <liberror/Result.hpp>
-
-inline std::filesystem::path APPLICATION_SETTINGS_FILE = get_application_config_path() / "application_settings.json";
 
 class ApplicationSettings
 {
@@ -14,7 +12,7 @@ class ApplicationSettings
     static constexpr auto SCHEMA_VERSION = "1.1";
 
 public:
-    enum class Theme { DARK, LIGHT };
+    enum class Theme : uint8_t { DARK, LIGHT };
 
 public:
     ApplicationSettings()
@@ -24,14 +22,14 @@ public:
         , font_{"Default", "Regular", ""}
     {}
 
-    ApplicationSettings(ApplicationSettings&& that)
+    ApplicationSettings(ApplicationSettings&& that) noexcept
         : scale_{std::exchange(that.scale_, 0)}
         , theme_{std::exchange(that.theme_, Theme{})}
         , language_{std::move(that.language_)}
         , font_{std::move(that.font_)}
     {}
 
-    ApplicationSettings& operator=(ApplicationSettings&& that)
+    ApplicationSettings& operator=(ApplicationSettings&& that) noexcept
     {
         this->scale_ = std::exchange(that.scale_, 0);
         this->theme_ = std::exchange(that.theme_, Theme{});
@@ -86,3 +84,8 @@ private:
 liberror::Result<ApplicationSettings, SettingsError> load_application_settings();
 liberror::Result<void, SettingsError> save_application_settings(ApplicationSettings const& settings);
 liberror::Result<void, SettingsError> migrate_application_settings(ApplicationSettings const& settings);
+
+inline std::filesystem::path get_application_settings_file()
+{
+    return get_application_config_path() / "application_settings.json";
+}

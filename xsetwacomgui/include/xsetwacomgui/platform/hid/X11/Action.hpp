@@ -1,6 +1,8 @@
 #pragma once
 
-enum class Action
+#include <cstdint>
+
+enum class Action : uint8_t
 {
     LEFT_BUTTON = 1,
     MIDDLE_BUTTON,

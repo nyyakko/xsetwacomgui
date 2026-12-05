@@ -5,11 +5,11 @@
 #include "app/Context.hpp"
 #include "app/core/ipc/DeviceListenerClient.hpp"
 #include "app/core/ipc/DeviceListenerServer.hpp"
-#include "app/core/Localisation.hpp"
-#include "app/core/Scaling.hpp"
-#include "app/ui/AboutWindow.hpp"
-#include "app/ui/MainWindow.hpp"
-#include "app/ui/SettingsWindow.hpp"
+#include "app/ui/Localisation.hpp"
+#include "app/ui/Scaling.hpp"
+#include "app/ui/about/AboutWindow.hpp"
+#include "app/ui/main/MainWindow.hpp"
+#include "app/ui/settings/SettingsWindow.hpp"
 #include "platform/Daemon.hpp"
 #include "platform/Environment.hpp"
 #include "platform/udev/UDevDevice.hpp"
@@ -36,9 +36,17 @@
 using namespace liberror;
 using namespace std::literals;
 
-static asio::awaitable<void> ipc_message_handler(DeviceListenerClient& client, Context& context, bool headless)
+static asio::awaitable<void> ipc_message_handler(Context& context, bool headless)
 {
-    static auto fnGetAvailableDevices = [] (auto shouldRetry) -> asio::awaitable<std::vector<Device>> {
+    static auto client = MUST(DeviceListenerClient::create(context.stExecutor));
+    MUST(client.connect());
+
+    struct sigaction action;
+    action.sa_handler = [] (int) { client.~DeviceListenerClient(); _exit(0); };
+    sigaction(SIGINT, &action, NULL);
+    sigaction(SIGTERM, &action, NULL);
+
+    auto getAvailableDevicesFn = [] (auto shouldRetry) -> asio::awaitable<std::vector<Device>> {
         std::vector<Device> devices {};
 
         for (auto _ : ranges::views::iota(0, 3))
@@ -54,13 +62,12 @@ static asio::awaitable<void> ipc_message_handler(DeviceListenerClient& client, C
     while (true)
     {
         auto message = co_await client.receive_message_async();
+        auto deviceAction = magic_enum::enum_cast<UDevDevice::Action>(message.data());
+        assert(deviceAction);
 
-        auto action = magic_enum::enum_cast<UDevDevice::Action>(message.data());
-        assert(action);
-
-        if (*action == UDevDevice::Action::BIND && ranges::count(context.devices, Device::Kind::STYLUS, &Device::kind) < 1)
+        if (*deviceAction == UDevDevice::Action::BIND && ranges::count(context.devices, Device::Kind::STYLUS, &Device::kind) < 1)
         {
-            context.devices = co_await asio::co_spawn(context.mtExecutor, fnGetAvailableDevices(true));
+            context.devices = co_await asio::co_spawn(context.mtExecutor, getAvailableDevicesFn(true));
 
             if (context.devices.empty())
             {
@@ -110,9 +117,9 @@ static asio::awaitable<void> ipc_message_handler(DeviceListenerClient& client, C
             }
         }
 
-        if (*action == UDevDevice::Action::UNBIND && ranges::count(context.devices, Device::Kind::STYLUS, &Device::kind) <= 1)
+        if (*deviceAction == UDevDevice::Action::UNBIND && ranges::count(context.devices, Device::Kind::STYLUS, &Device::kind) <= 1)
         {
-            context.devices = co_await asio::co_spawn(context.mtExecutor, fnGetAvailableDevices(false));
+            context.devices = co_await asio::co_spawn(context.mtExecutor, getAvailableDevicesFn(false));
 
             if (ranges::find(context.devices, context.tablet.settings.profile()->second.stylus.name, &Device::name) != context.devices.end())
             {
@@ -129,23 +136,46 @@ static asio::awaitable<void> ipc_message_handler(DeviceListenerClient& client, C
     co_return;
 }
 
+static Result<void> show_migration_prompt(Context const& context)
+{
+    fmt::println("The currently saved application settings");
+    fmt::println("differs from the expected format. You can:\n");
+
+    fmt::println("1. Overwrite Everything");
+    fmt::println("2. Migrate Manually\n");
+
+    while (true)
+    {
+        fmt::print("How would you like to proceed? (choose a value): ");
+
+        auto choice = 0; std::cin >> choice;
+        if (choice == 1 || choice == 2)
+        {
+            if (choice == 1) TRY(save_application_settings(context.settings));
+            if (choice == 2) TRY(migrate_application_settings(context.settings));
+            break;
+        }
+        else
+        {
+            fmt::println("\nInvalid option. Choose either 1 or 2.\n");
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        }
+    }
+
+    fmt::println("Done. Restart the application.");
+
+    return {};
+}
+
 static Result<void> run_gui()
 {
-    Context context {
+    static Context context {
         .devices  = TRY(get_available_devices()),
         .displays = TRY(get_available_displays()),
     };
 
-    auto client = TRY(DeviceListenerClient::create(context.stExecutor));
-    TRY(client.connect());
-
-    if (!glfwInit()) return make_error("Failed to initialize glfw");
-
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-
-    if (!std::filesystem::exists(APPLICATION_SETTINGS_FILE))
+    if (!std::filesystem::exists(get_application_settings_file()))
     {
         TRY(save_application_settings(context.settings));
     }
@@ -155,40 +185,19 @@ static Result<void> run_gui()
 
         if (!result.has_value())
         {
-            fmt::println("The currently saved application settings");
-            fmt::println("differs from the expected format. You can:\n");
-
-            fmt::println("1. Overwrite Everything");
-            fmt::println("2. Migrate Manually\n");
-
-            while (true)
-            {
-                fmt::print("How would you like to proceed? (choose a value): ");
-
-                auto choice = 0; std::cin >> choice;
-                if (choice == 1 || choice == 2)
-                {
-                    if (choice == 1) TRY(save_application_settings(context.settings));
-                    if (choice == 2) TRY(migrate_application_settings(context.settings));
-                    break;
-                }
-                else
-                {
-                    fmt::println("\nInvalid option. Choose either 1 or 2.\n");
-                    std::cin.clear();
-                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-                }
-            }
-
-            fmt::println("Done. Restart the application.");
-
-            return {};
+            TRY(show_migration_prompt(context));
         }
         else
         {
             context.settings = *result;
         }
     }
+
+    if (!glfwInit()) return make_error("Failed to initialize glfw");
+
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
     set_scale(context.settings.scale());
 
@@ -230,7 +239,7 @@ static Result<void> run_gui()
     }
 
     auto guard = asio::make_work_guard(context.stExecutor);
-    asio::co_spawn(context.stExecutor, ipc_message_handler(client, context, false), asio::detached);
+    asio::co_spawn(context.stExecutor, ipc_message_handler(context, false), asio::detached);
 
     while (!glfwWindowShouldClose(window))
     {
@@ -373,15 +382,7 @@ static Result<void> run_no_gui()
         .displays = TRY(get_available_displays()),
     };
 
-    static auto client = TRY(DeviceListenerClient::create(context.stExecutor));
-    TRY(client.connect());
-
-    struct sigaction action;
-    action.sa_handler = [] (int) { client.~DeviceListenerClient(); _exit(0); };
-    sigaction(SIGINT, &action, NULL);
-    sigaction(SIGTERM, &action, NULL);
-
-    if (!std::filesystem::exists(APPLICATION_SETTINGS_FILE))
+    if (!std::filesystem::exists(get_application_settings_file()))
     {
         TRY(save_application_settings(context.settings));
     }
@@ -391,34 +392,7 @@ static Result<void> run_no_gui()
 
         if (!result.has_value())
         {
-            fmt::println("The currently saved application settings");
-            fmt::println("differs from the expected format. You can:\n");
-
-            fmt::println("1. Overwrite Everything");
-            fmt::println("2. Migrate Manually\n");
-
-            while (true)
-            {
-                fmt::print("How would you like to proceed? (choose a value): ");
-
-                auto choice = 0; std::cin >> choice;
-                if (choice == 1 || choice == 2)
-                {
-                    if (choice == 1) TRY(save_application_settings(context.settings));
-                    if (choice == 2) TRY(migrate_application_settings(context.settings));
-                    break;
-                }
-                else
-                {
-                    fmt::println("\nInvalid option. Choose either 1 or 2.\n");
-                    std::cin.clear();
-                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-                }
-            }
-
-            fmt::println("Done. Restart the application.");
-
-            return {};
+            TRY(show_migration_prompt(context));
         }
         else
         {
@@ -449,7 +423,7 @@ static Result<void> run_no_gui()
     }
 
     auto guard = asio::make_work_guard(context.stExecutor);
-    asio::co_spawn(context.stExecutor, ipc_message_handler(client, context, true), asio::detached);
+    asio::co_spawn(context.stExecutor, ipc_message_handler(context, true), asio::detached);
     context.stExecutor.run();
 
     return {};
@@ -457,7 +431,7 @@ static Result<void> run_no_gui()
 
 static Result<void> safe_main(std::span<char const*> const& arguments)
 {
-    auto mainHelp = [] {
+    auto mainHelpFn = [] {
         fmt::println("Usage: " NAME " [--help] [--no-gui]");
         fmt::println("\na graphical xsetwacom wrapper for ease of use");
         fmt::println("\nOptional arguments:");
@@ -467,7 +441,7 @@ static Result<void> safe_main(std::span<char const*> const& arguments)
 
     if (auto posHelp = ranges::find(arguments, "--help"sv); posHelp != arguments.end())
     {
-        if (std::distance(arguments.begin(), posHelp) == 1) mainHelp();
+        if (std::distance(arguments.begin(), posHelp) == 1) mainHelpFn();
         return {};
     }
 
@@ -509,11 +483,18 @@ static Result<void> safe_main(std::span<char const*> const& arguments)
 
 int main(int argc, char const** argv)
 {
-    auto result = safe_main(std::span<char const*>(argv, size_t(argc)));
-
-    if (!result.has_value())
+    try
     {
-        spdlog::error("{}", result.error().message());
+        auto result = safe_main(std::span<char const*>(argv, size_t(argc)));
+        if (!result.has_value())
+        {
+            spdlog::error("{}", result.error().message());
+            return EXIT_FAILURE;
+        }
+    }
+    catch (std::exception const& exception)
+    {
+        spdlog::error("An exception was caught: {}", exception.what());
         return EXIT_FAILURE;
     }
 

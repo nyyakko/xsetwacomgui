@@ -1,4 +1,4 @@
-#include "app/core/FreeType.hpp"
+#include "app/ui/FreeType.hpp"
 
 #include "platform/Environment.hpp"
 
@@ -30,9 +30,11 @@ std::map<std::string, std::vector<Font>> get_available_fonts()
 
             if (FT_Face face; FT_New_Face(library, entry.path().c_str(), 0, &face) == 0)
             {
-                std::string_view family = face->family_name ? face->family_name : "Unknown";
-                std::string_view style = face->style_name ? face->style_name : "Regular";
-                fonts[family.data()].push_back({ .family = family.data(), .style = style.data(), .path = entry });
+                // FIXME: copies strings like crazy, probably will need to
+                // find a better way to handle this.
+                std::string family = face->family_name ? face->family_name : "Unknown";
+                std::string style = face->style_name ? face->style_name : "Regular";
+                fonts[family.data()].push_back({ .family = (family), .style = style, .path = entry });
                 FT_Done_Face(face);
             }
         }

@@ -1,7 +1,7 @@
-#include "app/ui/ProfileWindow.hpp"
+#include "app/ui/profile/ProfileWindow.hpp"
 
-#include "app/core/Localisation.hpp"
-#include "app/core/Scaling.hpp"
+#include "app/ui/Localisation.hpp"
+#include "app/ui/Scaling.hpp"
 #include "utils/MakeAsync.hpp"
 
 #include <imgui/extensions/imgui_toast.hpp>
@@ -103,7 +103,7 @@ Result<bool> render_profile_window(bool isWindowVisible, Context& context, Table
             asio::co_spawn(context.stExecutor, [] (Context& context_, TabletProfile profile_) -> asio::awaitable<void> {
                 auto nameOfTheProfileBeingEdited = profile_.name;
                 auto nameOfTheCurrentProfile = context_.tablet.settings.profile()->first;
-                std::erase_if(context_.tablet.settings.profiles(), [&] (auto const& entry) { return entry.first == profile_.name; });
+                std::erase_if(context_.tablet.settings.profiles(), [&] (auto const& entry) { return entry.first == nameOfTheProfileBeingEdited; });
                 profile_.name = profileName.data();
                 auto [iterator, _] = context_.tablet.settings.profiles().insert({ profile_.name, profile_ });
                 if (nameOfTheProfileBeingEdited == nameOfTheCurrentProfile) context_.tablet.settings.profile(iterator);

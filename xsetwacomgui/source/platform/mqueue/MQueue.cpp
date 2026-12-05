@@ -4,7 +4,7 @@
 
 using namespace liberror;
 
-Result<MQueue> MQueue::create(std::string_view name, asio::io_context* context, int flag)
+Result<MQueue> MQueue::create(std::string const& name, asio::io_context* context, int flag)
 {
     MQueue queue {};
     queue.name_ = name;
