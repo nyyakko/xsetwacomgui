@@ -14,31 +14,31 @@ struct StylusProfile
 {
     std::string name = "INVALID";
     Device::Handedness handedness = Device::Handedness::RIGHT;
-    Area area;
-    Device::Pressure pressure;
-    bool forceFullArea;
-    std::map<int, Action> mappings;
+    Area area {};
+    Device::Pressure pressure {};
+    bool forceFullArea {};
+    std::map<int, Action> mappings {};
 };
 
 struct PadProfile
 {
     std::string name = "INVALID";
-    std::map<int, Action> mappings;
+    std::map<int, Action> mappings {};
 };
 
 struct DisplayProfile
 {
     std::string name = "INVALID";
-    Area area;
-    bool forceFullArea;
+    Area area {};
+    bool forceFullArea {};
 };
 
 struct TabletProfile
 {
     std::string name = "INVALID";
-    StylusProfile stylus;
-    PadProfile pad;
-    DisplayProfile display;
+    StylusProfile stylus {};
+    PadProfile pad {};
+    DisplayProfile display {};
 };
 
 liberror::Result<TabletProfile> make_tablet_profile(std::string_view name, Device const& stylus, Device const& pad, Display const& display);

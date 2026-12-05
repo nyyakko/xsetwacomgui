@@ -5,7 +5,7 @@
 
 struct Tablet
 {
-    Device stylus;
-    Device pad;
-    TabletSettings settings;
+    Device stylus {};
+    Device pad {};
+    TabletSettings settings {};
 };

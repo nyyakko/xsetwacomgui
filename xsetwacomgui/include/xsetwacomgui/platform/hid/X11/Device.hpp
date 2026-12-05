@@ -20,8 +20,8 @@ struct Device
     enum class Handedness : uint8_t { LEFT, RIGHT };
 
     std::string name = "INVALID";
-    int id;
-    Kind kind;
+    int id {};
+    Kind kind {};
 };
 
 liberror::Result<std::vector<Device>> get_available_devices();

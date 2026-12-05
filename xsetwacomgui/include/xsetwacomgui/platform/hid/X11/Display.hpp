@@ -9,9 +9,9 @@
 
 struct Display
 {
-    int id;
-    bool primary;
-    Area area;
+    int id {};
+    bool primary {};
+    Area area {};
     std::string name = "INVALID";
 };
 
