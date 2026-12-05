@@ -15,7 +15,7 @@
   "packageRules": [
     {
       "matchPackageNames": ["cpm-cmake/CPM.cmake"],
-      "schedule": ["at any time on the 1st day of the month"]
+      "schedule": ["on the 1st day of the month"]
     }
   ]
 }
