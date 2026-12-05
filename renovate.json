@@ -11,11 +11,5 @@
       "depNameTemplate": "cpm-cmake/CPM.cmake",
       "datasourceTemplate": "github-releases"
     }
-  ],
-  "packageRules": [
-    {
-      "matchPackageNames": ["cpm-cmake/CPM.cmake"],
-      "schedule": ["on the 1st day of the month"]
-    }
   ]
 }
