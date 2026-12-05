@@ -32,7 +32,7 @@ jobs:
     - name: Build
       run: |
         CPACK_VER=$(echo "${{ github.ref }}" | sed -e 's,.*/\(.*\),\1,' | sed -e 's/^v//')
-        cmake --preset release -DCMAKE_C_COMPILER=clang-20 -DCMAKE_CXX_COMPILER=clang++-20 -DCPACK_PACKAGE_VERSION=$CPACK_VER
+        cmake --preset release -DCMAKE_C_COMPILER=clang-20 -DCMAKE_CXX_COMPILER=clang++-20 -DCPACK_PACKAGE_VERSION="$CPACK_VER" -DCPACK_ENABLE_FREEBSD_PKG=ON
         cmake --build build
 
     - name: Upload Source
@@ -51,10 +51,10 @@ jobs:
       with:
         name: Source
 
-    - name: Generate Package (Deb)
+    - name: Generate Packages
       run: |
         cd build
-        cpack -G DEB
+        cpack -G "DEB;FreeBSD"
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v4
@@ -62,6 +62,7 @@ jobs:
         name: Release-Artifacts
         path: |
           ./_packages/xsetwacomgui_*.deb
+          ./_packages/xsetwacomgui_*.pkg
 
   release:
     needs: package
@@ -80,5 +81,6 @@ jobs:
       with:
         files: |
           ./*.deb
+          ./*.pkg
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

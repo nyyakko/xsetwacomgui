@@ -1,0 +1,112 @@
+---
+Language: Cpp
+Standard: c++23
+
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 0
+
+# Allman braces on functions, control blocks, and lambdas
+BreakBeforeBraces: Allman
+BraceWrapping:
+  AfterCaseLabel: false
+  AfterClass: true
+  AfterControlStatement: Always
+  AfterEnum: true
+  AfterExternBlock: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+  AfterUnion: true
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: true
+  BeforeWhile: false
+  IndentBraces: false
+  SplitEmptyFunction: true
+  SplitEmptyRecord: true
+  SplitEmptyNamespace: true
+
+# Spaces inside parentheses and before lambda parameter lists
+SpaceInEmptyParentheses: false
+SpacesInParentheses: Custom
+SpacesInParensOptions:
+  InConditionalStatements: true
+  InEmptyParentheses: false
+  InFunctionCallStatements: false
+  InFunctionDeclarationStatements: false
+  Other: true
+SpaceBeforeParens: ControlStatements
+SpaceBeforeParensOptions:
+  AfterControlStatements: true
+  AfterForeachMacros: true
+  AfterFunctionDefinitionName: false
+  AfterFunctionDeclarationName: false
+  AfterIfMacros: true
+  AfterOverloadedOperator: false
+  AfterRequiresClause: false
+  BeforeLambdaBody: true
+  BeforeNonEmptyParentheses: false
+
+# Pointers, references, and qualifiers
+PointerAlignment: Left
+ReferenceAlignment: Left
+QualifierAlignment: Right
+
+# Include grouping and sorting
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^".*\.hpp"$'
+    Priority: 1
+    SortPriority: 1
+  - Regex: '^"app/.*'
+    Priority: 2
+    SortPriority: 2
+  - Regex: '^"utils/.*'
+    Priority: 3
+    SortPriority: 3
+  - Regex: '^<imgui/.*'
+    Priority: 4
+    SortPriority: 4
+  - Regex: '^<(liberror|range)/.*'
+    Priority: 5
+    SortPriority: 5
+  - Regex: '^<sys/.*'
+    Priority: 6
+    SortPriority: 6
+  - Regex: '^<.*'
+    Priority: 7
+    SortPriority: 7
+  - Regex: '^".*'
+    Priority: 8
+    SortPriority: 8
+SortIncludes: CaseSensitive
+IncludeIsMainRegex: '(_test)?$'
+
+# Lambdas, ranges, and multiline calls
+AllowShortLambdasOnASingleLine: Empty
+BinPackArguments: false
+BinPackParameters: false
+AlignAfterOpenBracket: Align
+AlignArrayOfStructures: Left
+AlignConsecutiveAssignments:
+  Enabled: false
+AlignConsecutiveDeclarations:
+  Enabled: false
+SpaceBeforeCpp11BracedList: false
+SpacesInSquareBrackets: false
+
+# Keep single-line control statements expanded on separate lines
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+
+# Preserve hand-formatted range pipelines and dense math expressions
+PenaltyBreakAssignment: 100
+PenaltyBreakBeforeFirstCallParameter: 50
+PenaltyExcessCharacter: 1000000
