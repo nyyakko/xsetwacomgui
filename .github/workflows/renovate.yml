@@ -17,6 +17,8 @@ jobs:
         with:
           configurationFile: renovate.json
         env:
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_PR_CREATION: "immediate"
           RENOVATE_REPOSITORIES: '["nyyakko/xsetwacomgui"]'
           RENOVATE_TOKEN: ${{ secrets.RENOVATE_GH_TOKEN }}
           GITHUB_COM_TOKEN: ${{ secrets.RENOVATE_REPO_TOKEN }}
