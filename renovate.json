@@ -5,9 +5,9 @@
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": ["(^|/)cmake/helpers/use_cpm.cmake"],
+      "managerFilePatterns": ["cmake/helpers/use_cpm.cmake"],
       "matchStrings": [
-        "set\\(\\s*CPM_VERSION\\s+v(?<currentValue>[^\\s\\)\"]+)\\s*\\)"
+        "set\\(\\s*CPM_VERSION\\s+[\"]?v?(?<currentValue>[^\\s\\)\"]+)[\"]?\\s*\\)"
       ],
       "depNameTemplate": "cpm-cmake/CPM.cmake",
       "datasourceTemplate": "github-releases"
