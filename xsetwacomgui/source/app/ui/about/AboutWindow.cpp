@@ -23,7 +23,7 @@ static std::filesystem::path get_random_jahy()
 {
     auto count = 0;
 
-    ranges::for_each(std::filesystem::directory_iterator(get_application_images_path()), [&] (auto) {
+    ranges::for_each(std::filesystem::directory_iterator(get_application_images_path()), [&] (auto const&) {
         count += 1;
     });
 

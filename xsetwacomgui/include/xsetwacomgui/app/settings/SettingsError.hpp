@@ -7,7 +7,7 @@
 class [[nodiscard]] SettingsError
 {
 public:
-    enum class Category
+    enum class Category : uint8_t
     {
         FILE_NOT_FOUND,
         READ_FAILURE,
@@ -31,8 +31,11 @@ public:
         return *this;
     }
 
-    constexpr SettingsError(SettingsError&& that) : error_{std::exchange(that.error_, {})} {}
-    constexpr SettingsError& operator=(SettingsError&& that)
+    constexpr SettingsError(SettingsError&& that) noexcept
+        : error_{std::exchange(that.error_, {})}
+    {}
+
+    constexpr SettingsError& operator=(SettingsError&& that) noexcept
     {
         this->error_ = std::exchange(that.error_, {});
         return *this;

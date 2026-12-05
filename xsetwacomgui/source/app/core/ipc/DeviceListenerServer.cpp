@@ -82,7 +82,7 @@ asio::awaitable<void> DeviceListenerServer::message_receiver()
 
         if (message.starts_with("CONN"))
         {
-            auto clientName = std::next(message.data(), 5);
+            auto clientName = std::string(message.substr(5));
             auto client = MQueueDescriptor::create(clientName, O_WRONLY);
             if (!client.has_value())
             {
@@ -96,7 +96,7 @@ asio::awaitable<void> DeviceListenerServer::message_receiver()
 
         if (message.starts_with("QUIT"))
         {
-            auto clientName = std::next(message.data(), 5);
+            auto clientName = std::string(message.substr(5));
             clients_.with([&] (auto& clients) { clients.erase(clientName); });
             spdlog::info("Client {} disconnected", clientName);
         }

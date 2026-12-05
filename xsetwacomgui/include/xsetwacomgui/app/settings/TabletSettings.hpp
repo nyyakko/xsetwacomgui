@@ -10,8 +10,6 @@
 
 #include <map>
 
-inline std::filesystem::path TABLET_SETTINGS_FILE = get_application_config_path() / "tablet_settings.json";
-
 struct StylusProfile
 {
     std::string name = "INVALID";
@@ -61,12 +59,12 @@ public:
         });
     }
 
-    TabletSettings(TabletSettings&& that)
+    TabletSettings(TabletSettings&& that) noexcept
         : profiles_{std::move(that.profiles_)}
         , profile_{std::exchange(that.profile_, {})}
     {}
 
-    TabletSettings& operator=(TabletSettings&& that)
+    TabletSettings& operator=(TabletSettings&& that) noexcept
     {
         this->profiles_ = std::move(that.profiles_);
         this->profile_ = std::exchange(that.profile_, {});
@@ -121,3 +119,8 @@ private:
 liberror::Result<TabletSettings, SettingsError> load_tablet_settings();
 liberror::Result<void, SettingsError> save_tablet_settings(TabletSettings const& settings);
 liberror::Result<void, SettingsError> migrate_tablet_settings(TabletSettings const& settings);
+
+inline std::filesystem::path get_tablet_settings_file()
+{
+    return get_application_config_path() / "tablet_settings.json";
+}

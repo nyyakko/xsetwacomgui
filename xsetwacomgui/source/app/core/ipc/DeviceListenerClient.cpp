@@ -14,7 +14,7 @@ using namespace liberror;
 static constexpr auto SERVER_NAME = "/" NAME "-server";
 static constexpr auto CLIENT_NAME = "/" NAME "-client";
 
-DeviceListenerClient::~DeviceListenerClient()
+DeviceListenerClient::~DeviceListenerClient() // NOLINT(bugprone-exception-escape)
 {
     if (mqueue_.descriptor().value() != -1)
     {

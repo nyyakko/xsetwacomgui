@@ -16,8 +16,8 @@ struct Device
         float maxX, maxY;
     };
 
-    enum class Kind { STYLUS, PAD, ERASER, TOUCH };
-    enum class Handedness { LEFT, RIGHT };
+    enum class Kind : uint8_t { STYLUS, PAD, ERASER, TOUCH };
+    enum class Handedness : uint8_t { LEFT, RIGHT };
 
     std::string name = "INVALID";
     int id;
@@ -32,7 +32,7 @@ liberror::Result<int> get_stylus_threshold(Device stylus);
 liberror::Result<void> set_stylus_threshold(Device stylus, int threshold);
 liberror::Result<int> get_stylus_cursor_proximity(Device stylus);
 liberror::Result<void> set_stylus_cursor_proximity(Device stylus, int proximity);
-liberror::Result<Area> get_stylus_default_area(Device stylus);
+liberror::Result<Area> get_stylus_default_area(Device const& stylus);
 liberror::Result<Area> get_stylus_area(Device stylus);
 liberror::Result<void> set_stylus_area(Device stylus, Area area);
 liberror::Result<void> reset_stylus_area(Device stylus);
@@ -42,4 +42,4 @@ liberror::Result<void> set_stylus_handedness(Device stylus, Device::Handedness h
 liberror::Result<std::map<int, Action>> get_device_button_mappings(Device device);
 liberror::Result<void> set_device_button_mappings(Device device, std::map<int, Action> const& mappings);
 liberror::Result<void> reset_device_button_mappings(Device device);
-liberror::Result<std::map<int, Action>> get_device_default_button_mappings(Device device);
+liberror::Result<std::map<int, Action>> get_device_default_button_mappings(Device const& device);

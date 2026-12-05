@@ -583,7 +583,7 @@ Result<void> render_main_window(Context& context)
                     );
                 }
 
-                switch (result.error())
+                switch (static_cast<SettingsError::Category>(result.error()))
                 {
                 case SettingsError::WRITE_FAILURE: break;
                 case SettingsError::FILE_NOT_FOUND: {

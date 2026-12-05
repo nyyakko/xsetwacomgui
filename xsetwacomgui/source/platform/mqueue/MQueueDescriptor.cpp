@@ -2,7 +2,7 @@
 
 using namespace liberror;
 
-Result<MQueueDescriptor> MQueueDescriptor::create(std::string_view name, asio::io_context* context, int flag, int mode)
+Result<MQueueDescriptor> MQueueDescriptor::create(std::string const& name, asio::io_context* context, int flag, int mode)
 {
     MQueueDescriptor descriptor {};
 
@@ -28,12 +28,12 @@ Result<MQueueDescriptor> MQueueDescriptor::create(std::string_view name, asio::i
     return descriptor;
 }
 
-Result<MQueueDescriptor> MQueueDescriptor::create(std::string_view name, int flag, int mode)
+Result<MQueueDescriptor> MQueueDescriptor::create(std::string const& name, int flag, int mode)
 {
     return MQueueDescriptor::create(name, nullptr, flag, mode);
 }
 
-Result<MQueueDescriptor> MQueueDescriptor::create(std::string_view name, asio::io_context* context, int flag)
+Result<MQueueDescriptor> MQueueDescriptor::create(std::string const& name, asio::io_context* context, int flag)
 {
     MQueueDescriptor descriptor {};
 
@@ -52,7 +52,7 @@ Result<MQueueDescriptor> MQueueDescriptor::create(std::string_view name, asio::i
     return descriptor;
 }
 
-Result<MQueueDescriptor> MQueueDescriptor::create(std::string_view name, int flag)
+Result<MQueueDescriptor> MQueueDescriptor::create(std::string const& name, int flag)
 {
     return MQueueDescriptor::create(name, nullptr, flag);
 }

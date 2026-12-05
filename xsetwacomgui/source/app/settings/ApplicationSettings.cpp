@@ -18,14 +18,14 @@ Result<ApplicationSettings, SettingsError> load_application_settings()
 {
     ApplicationSettings settings {};
 
-    if (!std::filesystem::exists(APPLICATION_SETTINGS_FILE))
+    if (!std::filesystem::exists(get_application_settings_file()))
     {
         return make_error<SettingsError>(SettingsError::FILE_NOT_FOUND);
     }
 
     try
     {
-        std::ifstream stream(APPLICATION_SETTINGS_FILE);
+        std::ifstream stream(get_application_settings_file());
         std::stringstream content;
         content << stream.rdbuf();
 
@@ -36,7 +36,13 @@ Result<ApplicationSettings, SettingsError> load_application_settings()
             return make_error<SettingsError>(SettingsError::OUTDATED_SCHEMA);
         }
 
-        settings.theme(*magic_enum::enum_cast<ApplicationSettings::Theme>(json["appearance"]["theme"].get<std::string>()));
+        auto const theme =magic_enum::enum_cast<ApplicationSettings::Theme>(json["appearance"]["theme"].get<std::string>());
+        if (!theme.has_value())
+        {
+            return make_error<SettingsError>(SettingsError::READ_FAILURE);
+        }
+
+        settings.theme(*theme);
         settings.font({
             .family = json["appearance"]["font"]["family"].get<std::string>(),
             .style = json["appearance"]["font"]["style"].get<std::string>(),
@@ -82,7 +88,7 @@ Result<void, SettingsError> save_application_settings(ApplicationSettings const&
 
     try
     {
-        std::ofstream stream(APPLICATION_SETTINGS_FILE);
+        std::ofstream stream(get_application_settings_file());
         stream << std::setw(4) << json;
     }
     catch (std::exception const& error)
@@ -98,7 +104,7 @@ Result<void, SettingsError> migrate_application_settings(ApplicationSettings con
     static auto newSettingsSchema = get_application_config_path() / "application_settings.json";
     static auto oldSettingsSchema = get_application_config_path() / "application_settings.old.json";
 
-    std::filesystem::rename(APPLICATION_SETTINGS_FILE, oldSettingsSchema);
+    std::filesystem::rename(get_application_settings_file(), oldSettingsSchema);
 
     save_application_settings(settings);
 

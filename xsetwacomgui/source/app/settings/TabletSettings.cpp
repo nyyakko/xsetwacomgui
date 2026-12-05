@@ -61,14 +61,14 @@ Result<TabletSettings, SettingsError> load_tablet_settings()
 {
     TabletSettings settings {};
 
-    if (!std::filesystem::exists(TABLET_SETTINGS_FILE))
+    if (!std::filesystem::exists(get_tablet_settings_file()))
     {
         return make_error<SettingsError>(SettingsError::FILE_NOT_FOUND);
     }
 
     try
     {
-        std::ifstream stream(TABLET_SETTINGS_FILE);
+        std::ifstream stream(get_tablet_settings_file());
         std::stringstream content;
         content << stream.rdbuf();
 
@@ -92,7 +92,14 @@ Result<TabletSettings, SettingsError> load_tablet_settings()
             profile.display.area.width = profileJson.begin().value()["display"]["area"]["width"].get<float>();
             profile.display.area.height = profileJson.begin().value()["display"]["area"]["height"].get<float>();
             profile.stylus.name = profileJson.begin().value()["tablet"]["stylus"]["name"].get<std::string>();
-            profile.stylus.handedness = *magic_enum::enum_cast<Device::Handedness>(profileJson.begin().value()["tablet"]["stylus"]["handedness"].get<std::string>());
+
+            auto const handedness = magic_enum::enum_cast<Device::Handedness>(profileJson.begin().value()["tablet"]["stylus"]["handedness"].get<std::string>());
+            if (!handedness.has_value())
+            {
+                return make_error<SettingsError>(SettingsError::READ_FAILURE);
+            }
+
+            profile.stylus.handedness = *handedness;
             profile.stylus.forceFullArea = profileJson.begin().value()["tablet"]["stylus"]["forceFullArea"].get<bool>();
             profile.stylus.area.offsetX = profileJson.begin().value()["tablet"]["stylus"]["area"]["offsetX"].get<float>();
             profile.stylus.area.offsetY = profileJson.begin().value()["tablet"]["stylus"]["area"]["offsetY"].get<float>();
@@ -105,9 +112,15 @@ Result<TabletSettings, SettingsError> load_tablet_settings()
 
             for (auto const& entry : profileJson.begin().value()["tablet"]["stylus"]["mappings"])
             {
+                auto const value = magic_enum::enum_cast<Action>(entry.items().begin().value().get<std::string>());
+                if (!value.has_value())
+                {
+                    return make_error<SettingsError>(SettingsError::READ_FAILURE);
+                }
+
                 profile.stylus.mappings.insert({
-                    std::atoi(entry.items().begin().key().data()),
-                    *magic_enum::enum_cast<Action>(entry.items().begin().value().get<std::string>())
+                    std::strtol(entry.items().begin().key().data(), nullptr, 10),
+                    *value
                 });
             }
 
@@ -115,9 +128,15 @@ Result<TabletSettings, SettingsError> load_tablet_settings()
 
             for (auto const& entry : profileJson.begin().value()["tablet"]["pad"]["mappings"])
             {
+                auto const value = magic_enum::enum_cast<Action>(entry.items().begin().value().get<std::string>());
+                if (!value.has_value())
+                {
+                    return make_error<SettingsError>(SettingsError::READ_FAILURE);
+                }
+
                 profile.pad.mappings.insert({
-                    std::atoi(entry.items().begin().key().data()),
-                    *magic_enum::enum_cast<Action>(entry.items().begin().value().get<std::string>())
+                    std::strtol(entry.items().begin().key().data(), nullptr, 10),
+                    *value
                 });
             }
 
@@ -223,7 +242,7 @@ Result<void, SettingsError> save_tablet_settings(TabletSettings const& settings)
 
     try
     {
-        std::ofstream stream(TABLET_SETTINGS_FILE);
+        std::ofstream stream(get_tablet_settings_file());
         stream << std::setw(4) << json;
     }
     catch (std::exception const& error)
@@ -239,7 +258,7 @@ Result<void, SettingsError> migrate_tablet_settings(TabletSettings const& settin
     static auto newSettingsSchema = get_application_config_path() / "tablet_settings.json";
     static auto oldSettingsSchema = get_application_config_path() / "tablet_settings.old.json";
 
-    std::filesystem::rename(TABLET_SETTINGS_FILE, oldSettingsSchema);
+    std::filesystem::rename(get_tablet_settings_file(), oldSettingsSchema);
 
     save_tablet_settings(settings);
 

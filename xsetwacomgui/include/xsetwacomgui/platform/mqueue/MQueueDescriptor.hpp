@@ -22,12 +22,12 @@ public:
     MQueueDescriptor(MQueueDescriptor const&) = delete;
     MQueueDescriptor& operator=(MQueueDescriptor const&) = delete;
 
-    MQueueDescriptor(MQueueDescriptor&& that)
+    MQueueDescriptor(MQueueDescriptor&& that) noexcept
         : value_{std::exchange(that.value_, -1)}
         , stream_{std::move(that.stream_)}
     {}
 
-    MQueueDescriptor& operator=(MQueueDescriptor&& that)
+    MQueueDescriptor& operator=(MQueueDescriptor&& that) noexcept
     {
         this->value_ = std::exchange(that.value_, -1);
         this->stream_ = std::move(that.stream_);
@@ -43,10 +43,10 @@ public:
     }
 
 public:
-    static liberror::Result<MQueueDescriptor> create(std::string_view name, asio::io_context* context, int flag, int mode);
-    static liberror::Result<MQueueDescriptor> create(std::string_view name, int flag, int mode);
-    static liberror::Result<MQueueDescriptor> create(std::string_view name, asio::io_context* context, int flag);
-    static liberror::Result<MQueueDescriptor> create(std::string_view name, int flag);
+    static liberror::Result<MQueueDescriptor> create(std::string const& name, asio::io_context* context, int flag, int mode);
+    static liberror::Result<MQueueDescriptor> create(std::string const& name, int flag, int mode);
+    static liberror::Result<MQueueDescriptor> create(std::string const& name, asio::io_context* context, int flag);
+    static liberror::Result<MQueueDescriptor> create(std::string const& name, int flag);
 
     auto value() const { return value_; }
 

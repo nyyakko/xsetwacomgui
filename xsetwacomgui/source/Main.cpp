@@ -175,7 +175,7 @@ static Result<void> run_gui()
         .displays = TRY(get_available_displays()),
     };
 
-    if (!std::filesystem::exists(APPLICATION_SETTINGS_FILE))
+    if (!std::filesystem::exists(get_application_settings_file()))
     {
         TRY(save_application_settings(context.settings));
     }
@@ -382,7 +382,7 @@ static Result<void> run_no_gui()
         .displays = TRY(get_available_displays()),
     };
 
-    if (!std::filesystem::exists(APPLICATION_SETTINGS_FILE))
+    if (!std::filesystem::exists(get_application_settings_file()))
     {
         TRY(save_application_settings(context.settings));
     }
@@ -483,11 +483,18 @@ static Result<void> safe_main(std::span<char const*> const& arguments)
 
 int main(int argc, char const** argv)
 {
-    auto result = safe_main(std::span<char const*>(argv, size_t(argc)));
-
-    if (!result.has_value())
+    try
     {
-        spdlog::error("{}", result.error().message());
+        auto result = safe_main(std::span<char const*>(argv, size_t(argc)));
+        if (!result.has_value())
+        {
+            spdlog::error("{}", result.error().message());
+            return EXIT_FAILURE;
+        }
+    }
+    catch (std::exception const& exception)
+    {
+        spdlog::error("An exception was caught: {}", exception.what());
         return EXIT_FAILURE;
     }
 
