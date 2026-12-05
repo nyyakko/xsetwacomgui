@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["(^|/)cmake/helpers/use_cpm.cmake"],
+      "matchStrings": [
+        "set\\(\\s*CPM_VERSION\\s+v(?<currentValue>[^\\s\\)\"]+)\\s*\\)"
+      ],
+      "depNameTemplate": "cpm-cmake/CPM.cmake",
+      "datasourceTemplate": "github-releases"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["cpm-cmake/CPM.cmake"],
+      "schedule": ["at any time on the 1st day of the month"]
+    }
+  ]
+}
