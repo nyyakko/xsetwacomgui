@@ -1,4 +1,4 @@
-set(CPM_VERSION v0.42.0)
+set(CPM_VERSION v0.43.2)
 
 file(
     DOWNLOAD
